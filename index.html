@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Removedor de Marcas de Agua</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0f1117;
+    color: #e8e8e8;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: #fff;
+    margin-bottom: 0.5rem;
+  }
+
+  .header p {
+    color: #888;
+    font-size: 0.95rem;
+  }
+
+  .badge {
+    display: inline-block;
+    background: #1a1d27;
+    border: 1px solid #2a2d3a;
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    color: #7c8cf8;
+    margin-bottom: 1rem;
+    letter-spacing: 0.5px;
+  }
+
+  .app-container {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .card {
+    background: #1a1d27;
+    border: 1px solid #2a2d3a;
+    border-radius: 16px;
+    padding: 1.5rem;
+  }
+
+  .card-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #7c8cf8;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .drop-zone {
+    border: 2px dashed #2a2d3a;
+    border-radius: 12px;
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #14161f;
+  }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: #7c8cf8;
+    background: #1a1d30;
+  }
+
+  .drop-zone svg {
+    width: 48px;
+    height: 48px;
+    color: #444;
+    margin: 0 auto 1rem;
+    display: block;
+  }
+
+  .drop-zone p {
+    color: #666;
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .drop-zone span {
+    color: #7c8cf8;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  #fileInput { display: none; }
+
+  .video-wrapper {
+    position: relative;
+    background: #0a0b10;
+    border-radius: 12px;
+    overflow: hidden;
+    display: none;
+  }
+
+  #previewVideo {
+    width: 100%;
+    display: block;
+    max-height: 400px;
+    object-fit: contain;
+  }
+
+  #selectionCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  .selection-info {
+    background: #14161f;
+    border: 1px solid #2a2d3a;
+    border-radius: 10px;
+    padding: 1rem;
+    margin-top: 1rem;
+    display: none;
+  }
+
+  .selection-info.visible { display: block; }
+
+  .coords-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .coord-item {
+    background: #1a1d27;
+    border: 1px solid #2a2d3a;
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .coord-label {
+    font-size: 11px;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .coord-value {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #7c8cf8;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .method-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .method-btn {
+    background: #14161f;
+    border: 1.5px solid #2a2d3a;
+    border-radius: 10px;
+    padding: 0.875rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+    color: #888;
+  }
+
+  .method-btn:hover {
+    border-color: #7c8cf8;
+    color: #e8e8e8;
+  }
+
+  .method-btn.active {
+    border-color: #7c8cf8;
+    background: #1a1d30;
+    color: #7c8cf8;
+  }
+
+  .method-btn .icon {
+    font-size: 1.5rem;
+    margin-bottom: 6px;
+  }
+
+  .method-btn .name {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .method-btn .desc {
+    font-size: 11px;
+    color: #555;
+    margin-top: 3px;
+  }
+
+  .method-btn.active .desc { color: #6672c4; }
+
+  .slider-group {
+    margin-bottom: 1rem;
+  }
+
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: #888;
+    margin-bottom: 6px;
+  }
+
+  .slider-label span:last-child {
+    color: #7c8cf8;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 4px;
+    background: #2a2d3a;
+    outline: none;
+    border-radius: 2px;
+    -webkit-appearance: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #7c8cf8;
+    cursor: pointer;
+  }
+
+  .process-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #7c8cf8, #5c6ee0);
+    border: none;
+    border-radius: 12px;
+    padding: 1rem;
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 0.3px;
+  }
+
+  .process-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(124,140,248,0.3);
+  }
+
+  .process-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .progress-section {
+    display: none;
+  }
+
+  .progress-section.visible { display: block; }
+
+  .progress-bar-wrap {
+    background: #14161f;
+    border-radius: 6px;
+    height: 8px;
+    overflow: hidden;
+    margin: 0.75rem 0;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #7c8cf8, #a78bfa);
+    border-radius: 6px;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  .log-box {
+    background: #0a0b10;
+    border: 1px solid #1e2030;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 12px;
+    color: #4ade80;
+    max-height: 120px;
+    overflow-y: auto;
+    line-height: 1.7;
+  }
+
+  .result-section {
+    display: none;
+  }
+
+  .result-section.visible { display: block; }
+
+  .result-video-wrap {
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0a0b10;
+    margin-bottom: 1rem;
+  }
+
+  #resultVideo {
+    width: 100%;
+    display: block;
+    max-height: 400px;
+    object-fit: contain;
+  }
+
+  .download-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    background: #14261d;
+    border: 1.5px solid #1a4a2a;
+    border-radius: 12px;
+    padding: 1rem;
+    color: #4ade80;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-decoration: none;
+  }
+
+  .download-btn:hover {
+    background: #1a3a26;
+    border-color: #4ade80;
+  }
+
+  .hint {
+    font-size: 12px;
+    color: #555;
+    margin-top: 0.5rem;
+    text-align: center;
+  }
+
+  .warn-box {
+    background: #1f1a0e;
+    border: 1px solid #3a2e10;
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    font-size: 12.5px;
+    color: #b59a40;
+    margin-bottom: 1rem;
+    display: flex;
+    gap: 8px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #555;
+    display: inline-block;
+    margin-right: 6px;
+  }
+
+  .status-dot.ready { background: #4ade80; }
+  .status-dot.loading { background: #fbbf24; animation: pulse 1s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .ffmpeg-status {
+    font-size: 12px;
+    color: #555;
+    text-align: right;
+    margin-top: 0.5rem;
+  }
+
+  #clearBtn {
+    background: none;
+    border: 1px solid #2a2d3a;
+    border-radius: 8px;
+    padding: 4px 12px;
+    color: #666;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    float: right;
+  }
+
+  #clearBtn:hover { border-color: #e06060; color: #e06060; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="badge">🎬 Video Tools</div>
+  <h1>Removedor de Marcas de Agua</h1>
+  <p>Selecciona la región, elige el método y procesa localmente en tu navegador</p>
+</div>
+
+<div class="app-container">
+
+  <!-- STEP 1: Upload -->
+  <div class="card">
+    <div class="card-title">
+      <span class="step-num">1</span>
+      Cargar video
+    </div>
+
+    <div class="drop-zone" id="dropZone">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <rect x="2" y="3" width="20" height="14" rx="2"/>
+        <path d="m10 9 5 3-5 3V9z"/>
+        <path d="M8 21h8M12 17v4"/>
+      </svg>
+      <p>Arrastra tu video aquí</p>
+      <span>o haz clic para seleccionar</span>
+      <p style="margin-top:0.5rem; font-size:11px; color:#444;">MP4, WebM, MOV, AVI — máx. 500MB</p>
+    </div>
+    <input type="file" id="fileInput" accept="video/*">
+  </div>
+
+  <!-- STEP 2: Select region -->
+  <div class="card" id="selectCard" style="display:none">
+    <div class="card-title">
+      <span class="step-num">2</span>
+      Seleccionar región de la marca de agua
+      <button id="clearBtn">✕ Limpiar</button>
+    </div>
+
+    <div class="warn-box">
+      ⚠️ Dibuja un rectángulo sobre la marca de agua. Intenta ser preciso para mejores resultados.
+    </div>
+
+    <div class="video-wrapper" id="videoWrapper">
+      <video id="previewVideo" muted></video>
+      <canvas id="selectionCanvas"></canvas>
+    </div>
+
+    <div class="selection-info" id="selectionInfo">
+      <div style="font-size:13px; color:#888;">Selección actual (en píxeles reales del video):</div>
+      <div class="coords-grid">
+        <div class="coord-item">
+          <div class="coord-label">X (izq)</div>
+          <div class="coord-value" id="coordX">—</div>
+        </div>
+        <div class="coord-item">
+          <div class="coord-label">Y (arriba)</div>
+          <div class="coord-value" id="coordY">—</div>
+        </div>
+        <div class="coord-item">
+          <div class="coord-label">Ancho</div>
+          <div class="coord-value" id="coordW">—</div>
+        </div>
+        <div class="coord-item">
+          <div class="coord-label">Alto</div>
+          <div class="coord-value" id="coordH">—</div>
+        </div>
+      </div>
+    </div>
+    <div class="hint">Pausa el video en un buen momento para ver la marca de agua antes de seleccionar</div>
+  </div>
+
+  <!-- STEP 3: Method & Process -->
+  <div class="card" id="methodCard" style="display:none">
+    <div class="card-title">
+      <span class="step-num">3</span>
+      Método de remoción
+    </div>
+
+    <div class="method-grid">
+      <div class="method-btn active" data-method="blur" onclick="selectMethod(this)">
+        <div class="icon">🌀</div>
+        <div class="name">Desenfoque</div>
+        <div class="desc">Pixela la región</div>
+      </div>
+      <div class="method-btn" data-method="fill" onclick="selectMethod(this)">
+        <div class="icon">⬛</div>
+        <div class="name">Relleno negro</div>
+        <div class="desc">Cubre con negro</div>
+      </div>
+      <div class="method-btn" data-method="white" onclick="selectMethod(this)">
+        <div class="icon">⬜</div>
+        <div class="name">Relleno blanco</div>
+        <div class="desc">Cubre con blanco</div>
+      </div>
+    </div>
+
+    <div class="slider-group" id="blurSliderGroup">
+      <div class="slider-label">
+        <span>Intensidad del desenfoque</span>
+        <span id="blurVal">10</span>
+      </div>
+      <input type="range" id="blurSlider" min="2" max="30" value="10" step="1"
+        oninput="document.getElementById('blurVal').textContent=this.value">
+    </div>
+
+    <button class="process-btn" id="processBtn" onclick="processVideo()" disabled>
+      🎬 Procesar video
+    </button>
+    <div class="ffmpeg-status">
+      <span class="status-dot loading" id="ffmpegDot"></span>
+      <span id="ffmpegStatusText">Cargando FFmpeg WASM...</span>
+    </div>
+  </div>
+
+  <!-- STEP 4: Progress -->
+  <div class="card progress-section" id="progressCard">
+    <div class="card-title">
+      <span class="step-num">4</span>
+      Procesando...
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div id="progressText" style="font-size:13px; color:#888; margin-bottom:0.75rem;">Iniciando...</div>
+    <div class="log-box" id="logBox">Esperando FFmpeg...</div>
+  </div>
+
+  <!-- STEP 5: Result -->
+  <div class="card result-section" id="resultCard">
+    <div class="card-title">
+      <span class="step-num">5</span>
+      Resultado
+    </div>
+    <div class="result-video-wrap">
+      <video id="resultVideo" controls></video>
+    </div>
+    <a id="downloadBtn" class="download-btn" download="video_sin_marca.mp4">
+      ⬇️ Descargar video procesado
+    </a>
+  </div>
+
+</div>
+
+<script src="https://unpkg.com/@ffmpeg/ffmpeg@0.12.6/dist/umd/ffmpeg.js"></script>
+<script src="https://unpkg.com/@ffmpeg/util@0.12.1/dist/umd/index.js"></script>
+
+<script>
+let videoFile = null;
+let videoWidth = 0, videoHeight = 0;
+let selection = null;
+let isDrawing = false;
+let startX, startY;
+let currentMethod = 'blur';
+let ffmpegReady = false;
+let ffmpegInstance = null;
+
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const previewVideo = document.getElementById('previewVideo');
+const selectionCanvas = document.getElementById('selectionCanvas');
+const ctx = selectionCanvas.getContext('2d');
+
+// Drop zone
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('video/')) loadVideo(file);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) loadVideo(e.target.files[0]);
+});
+
+function loadVideo(file) {
+  videoFile = file;
+  const url = URL.createObjectURL(file);
+  previewVideo.src = url;
+  previewVideo.load();
+  previewVideo.onloadedmetadata = () => {
+    videoWidth = previewVideo.videoWidth;
+    videoHeight = previewVideo.videoHeight;
+    document.getElementById('selectCard').style.display = 'block';
+    document.getElementById('methodCard').style.display = 'block';
+    document.getElementById('videoWrapper').style.display = 'block';
+    setupCanvas();
+    previewVideo.currentTime = 0.5;
+  };
+}
+
+function setupCanvas() {
+  const wrapper = document.getElementById('videoWrapper');
+  const rect = wrapper.getBoundingClientRect();
+  selectionCanvas.width = previewVideo.offsetWidth || rect.width;
+  selectionCanvas.height = previewVideo.offsetHeight || 300;
+}
+
+// Selection drawing
+selectionCanvas.addEventListener('mousedown', e => {
+  const r = selectionCanvas.getBoundingClientRect();
+  startX = e.clientX - r.left;
+  startY = e.clientY - r.top;
+  isDrawing = true;
+  selection = null;
+});
+
+selectionCanvas.addEventListener('mousemove', e => {
+  if (!isDrawing) return;
+  const r = selectionCanvas.getBoundingClientRect();
+  const cx = e.clientX - r.left;
+  const cy = e.clientY - r.top;
+  ctx.clearRect(0, 0, selectionCanvas.width, selectionCanvas.height);
+  ctx.fillStyle = 'rgba(124,140,248,0.15)';
+  ctx.strokeStyle = '#7c8cf8';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 3]);
+  const rx = Math.min(startX, cx), ry = Math.min(startY, cy);
+  const rw = Math.abs(cx - startX), rh = Math.abs(cy - startY);
+  ctx.fillRect(rx, ry, rw, rh);
+  ctx.strokeRect(rx, ry, rw, rh);
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#7c8cf8';
+  ctx.fillRect(rx - 4, ry - 4, 8, 8);
+  ctx.fillRect(rx + rw - 4, ry + rh - 4, 8, 8);
+});
+
+selectionCanvas.addEventListener('mouseup', e => {
+  if (!isDrawing) return;
+  isDrawing = false;
+  const r = selectionCanvas.getBoundingClientRect();
+  const cx = e.clientX - r.left;
+  const cy = e.clientY - r.top;
+  const rx = Math.min(startX, cx), ry = Math.min(startY, cy);
+  const rw = Math.abs(cx - startX), rh = Math.abs(cy - startY);
+  if (rw < 5 || rh < 5) return;
+  selection = { x: rx, y: ry, w: rw, h: rh };
+  updateCoords();
+  document.getElementById('selectionInfo').classList.add('visible');
+  updateProcessBtn();
+});
+
+// Touch support
+selectionCanvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.touches[0];
+  const r = selectionCanvas.getBoundingClientRect();
+  startX = t.clientX - r.left;
+  startY = t.clientY - r.top;
+  isDrawing = true;
+});
+
+selectionCanvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (!isDrawing) return;
+  const t = e.touches[0];
+  const r = selectionCanvas.getBoundingClientRect();
+  const cx = t.clientX - r.left;
+  const cy = t.clientY - r.top;
+  ctx.clearRect(0, 0, selectionCanvas.width, selectionCanvas.height);
+  ctx.fillStyle = 'rgba(124,140,248,0.15)';
+  ctx.strokeStyle = '#7c8cf8';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 3]);
+  const rx = Math.min(startX, cx), ry = Math.min(startY, cy);
+  const rw = Math.abs(cx - startX), rh = Math.abs(cy - startY);
+  ctx.fillRect(rx, ry, rw, rh);
+  ctx.strokeRect(rx, ry, rw, rh);
+  ctx.setLineDash([]);
+});
+
+selectionCanvas.addEventListener('touchend', e => {
+  e.preventDefault();
+  if (!isDrawing) return;
+  isDrawing = false;
+  const t = e.changedTouches[0];
+  const r = selectionCanvas.getBoundingClientRect();
+  const cx = t.clientX - r.left;
+  const cy = t.clientY - r.top;
+  const rx = Math.min(startX, cx), ry = Math.min(startY, cy);
+  const rw = Math.abs(cx - startX), rh = Math.abs(cy - startY);
+  if (rw < 5 || rh < 5) return;
+  selection = { x: rx, y: ry, w: rw, h: rh };
+  updateCoords();
+  document.getElementById('selectionInfo').classList.add('visible');
+  updateProcessBtn();
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  ctx.clearRect(0, 0, selectionCanvas.width, selectionCanvas.height);
+  selection = null;
+  document.getElementById('selectionInfo').classList.remove('visible');
+  updateProcessBtn();
+});
+
+window.addEventListener('resize', () => {
+  if (videoFile) {
+    setupCanvas();
+    if (selection) {
+      ctx.clearRect(0, 0, selectionCanvas.width, selectionCanvas.height);
+      selection = null;
+      document.getElementById('selectionInfo').classList.remove('visible');
+      updateProcessBtn();
+    }
+  }
+});
+
+function updateCoords() {
+  if (!selection) return;
+  const scaleX = videoWidth / selectionCanvas.offsetWidth;
+  const scaleY = videoHeight / selectionCanvas.offsetHeight;
+  document.getElementById('coordX').textContent = Math.round(selection.x * scaleX);
+  document.getElementById('coordY').textContent = Math.round(selection.y * scaleY);
+  document.getElementById('coordW').textContent = Math.round(selection.w * scaleX);
+  document.getElementById('coordH').textContent = Math.round(selection.h * scaleY);
+}
+
+function updateProcessBtn() {
+  const btn = document.getElementById('processBtn');
+  btn.disabled = !(selection && ffmpegReady);
+}
+
+function selectMethod(el) {
+  document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentMethod = el.dataset.method;
+  document.getElementById('blurSliderGroup').style.display = currentMethod === 'blur' ? 'block' : 'none';
+}
+
+function appendLog(msg) {
+  const box = document.getElementById('logBox');
+  box.textContent += '\n' + msg;
+  box.scrollTop = box.scrollHeight;
+}
+
+function setProgress(pct, label) {
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressText').textContent = label;
+}
+
+// Load FFmpeg
+async function loadFFmpeg() {
+  try {
+    appendLog('Cargando FFmpeg...');
+    const { FFmpeg } = FFmpegWASM;
+    ffmpegInstance = new FFmpeg();
+    ffmpegInstance.on('log', ({ message }) => appendLog(message));
+    ffmpegInstance.on('progress', ({ progress }) => {
+      const pct = Math.round(progress * 100);
+      setProgress(pct, `Procesando frames... ${pct}%`);
+    });
+    await ffmpegInstance.load({
+      coreURL: 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js',
+    });
+    ffmpegReady = true;
+    const dot = document.getElementById('ffmpegDot');
+    dot.classList.remove('loading');
+    dot.classList.add('ready');
+    document.getElementById('ffmpegStatusText').textContent = 'FFmpeg listo';
+    updateProcessBtn();
+    appendLog('FFmpeg cargado correctamente.');
+  } catch (err) {
+    appendLog('Error cargando FFmpeg: ' + err.message);
+    document.getElementById('ffmpegStatusText').textContent = 'Error al cargar FFmpeg';
+  }
+}
+
+async function processVideo() {
+  if (!selection || !ffmpegReady || !videoFile) return;
+
+  const scaleX = videoWidth / selectionCanvas.offsetWidth;
+  const scaleY = videoHeight / selectionCanvas.offsetHeight;
+  const x = Math.round(selection.x * scaleX);
+  const y = Math.round(selection.y * scaleY);
+  const w = Math.round(selection.w * scaleX);
+  const h = Math.round(selection.h * scaleY);
+
+  // Ensure even dimensions (FFmpeg requirement)
+  const fw = w % 2 === 0 ? w : w + 1;
+  const fh = h % 2 === 0 ? h : h + 1;
+
+  const blurAmount = document.getElementById('blurSlider').value;
+
+  let filter = '';
+  if (currentMethod === 'blur') {
+    filter = `[0:v]crop=${fw}:${fh}:${x}:${y},boxblur=${blurAmount}:${blurAmount}[wm];[0:v][wm]overlay=${x}:${y}[out]`;
+  } else if (currentMethod === 'fill') {
+    filter = `[0:v]drawbox=x=${x}:y=${y}:w=${fw}:h=${fh}:color=black@1.0:t=fill[out]`;
+  } else if (currentMethod === 'white') {
+    filter = `[0:v]drawbox=x=${x}:y=${y}:w=${fw}:h=${fh}:color=white@1.0:t=fill[out]`;
+  }
+
+  document.getElementById('progressCard').classList.add('visible');
+  document.getElementById('resultCard').classList.remove('visible');
+  document.getElementById('processBtn').disabled = true;
+  setProgress(0, 'Leyendo archivo...');
+
+  try {
+    const { fetchFile } = FFmpegUtil;
+    const ext = videoFile.name.split('.').pop().toLowerCase();
+    const inputName = `input.${ext}`;
+    const outputName = 'output.mp4';
+
+    setProgress(5, 'Cargando video en memoria...');
+    await ffmpegInstance.writeFile(inputName, await fetchFile(videoFile));
+    appendLog(`Archivo cargado: ${videoFile.name} (${(videoFile.size / 1024 / 1024).toFixed(1)} MB)`);
+
+    setProgress(10, 'Iniciando FFmpeg...');
+    appendLog(`Filtro: ${filter}`);
+
+    const cmd = [
+      '-i', inputName,
+      '-filter_complex', filter,
+      '-map', '[out]',
+      '-map', '0:a?',
+      '-c:v', 'libx264',
+      '-crf', '20',
+      '-preset', 'fast',
+      '-c:a', 'copy',
+      '-movflags', 'faststart',
+      outputName
+    ];
+
+    await ffmpegInstance.exec(cmd);
+    setProgress(95, 'Leyendo resultado...');
+
+    const data = await ffmpegInstance.readFile(outputName);
+    const blob = new Blob([data.buffer], { type: 'video/mp4' });
+    const url = URL.createObjectURL(blob);
+
+    document.getElementById('resultVideo').src = url;
+    const dl = document.getElementById('downloadBtn');
+    dl.href = url;
+    dl.download = 'video_sin_marca.mp4';
+
+    await ffmpegInstance.deleteFile(inputName);
+    await ffmpegInstance.deleteFile(outputName);
+
+    setProgress(100, '¡Procesamiento completado!');
+    appendLog('✅ Video procesado exitosamente.');
+    document.getElementById('resultCard').classList.add('visible');
+    document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    appendLog('❌ Error: ' + err.message);
+    setProgress(0, 'Error en el procesamiento');
+  } finally {
+    document.getElementById('processBtn').disabled = false;
+    updateProcessBtn();
+  }
+}
+
+// Init
+loadFFmpeg();
+</script>
+</body>
+</html>
